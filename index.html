@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSA — Academia 3D | Treine no seu ritmo</title>
+<meta name="description" content="Modelo de site de academia inspirado em redes fitness de baixo custo/alto impacto, com cena WebGL/Three.js em camadas, parallax 3D nas imagens, planos, aulas, calculadora de IMC e matrícula experimental. Marca fictícia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --preto:#0e0e0e; --cinza:#222222; --grafite:#5c5c5c; --amarelo:#ffd400; --amarelo-escuro:#e0b800;
+  --gelo:#f5f5f0; --linha:#dcdcd2; --shell:1240px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Archivo",system-ui,sans-serif;background:var(--gelo);color:var(--preto);line-height:1.55;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:0;background:var(--amarelo);color:var(--preto);padding:.8rem 1.1rem;z-index:99;font-weight:800;text-decoration:none}
+.skip:focus{left:1rem;top:1rem}
+.shell{width:min(var(--shell),calc(100% - 2.5rem));margin-inline:auto}
+.display{font-family:"Archivo Black",sans-serif;text-transform:uppercase;line-height:.95}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.85rem 1.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:.92rem;text-decoration:none;border:2px solid var(--preto);cursor:pointer;font-family:inherit;transition:background .18s,color .18s,transform .18s}
+.btn:active{transform:translateY(2px)}
+.btn-amarelo{background:var(--amarelo);color:var(--preto);border-color:var(--amarelo)}
+.btn-amarelo:hover{background:#fff;border-color:#fff}
+.btn-preto{background:var(--preto);color:#fff}
+.btn-preto:hover{background:var(--amarelo);color:var(--preto);border-color:var(--amarelo)}
+
+/* Header */
+header{position:absolute;inset:0 0 auto 0;z-index:30}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 0}
+.logo{font-family:"Archivo Black",sans-serif;font-size:1.7rem;text-decoration:none;color:#fff;letter-spacing:.02em}
+.logo em{font-style:normal;color:var(--amarelo)}
+.nav-links{display:flex;gap:1.6rem;align-items:center}
+.nav-links a{text-decoration:none;font-weight:700;font-size:.92rem;text-transform:uppercase;letter-spacing:.04em;color:#fff}
+.nav-links a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--amarelo);text-decoration-thickness:3px}
+.nav-cta{min-height:44px;display:inline-flex;align-items:center;padding:.6rem 1.2rem;background:var(--amarelo);color:var(--preto)!important;text-decoration:none!important}
+.nav-cta:hover{background:#fff!important}
+
+/* ---------- HERO 3D ---------- */
+.hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;background:#161616;color:#fff;isolation:isolate}
+.hero-poster{position:absolute;inset:0;z-index:-3}
+.hero-poster img{width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
+.gl{position:absolute;inset:0;z-index:-2;opacity:0;transition:opacity .9s ease;pointer-events:none}
+.gl.gl-ready{opacity:1}
+.gl canvas{display:block;width:100%;height:100%}
+.hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,10,10,.88) 0%,rgba(10,10,10,.55) 46%,rgba(10,10,10,.18) 75%),linear-gradient(0deg,rgba(10,10,10,.92),transparent 48%);pointer-events:none}
+.hero-inner{position:relative;padding:9rem 0 4.5rem}
+.hero-copy{max-width:37rem}
+.hero h1{font-size:clamp(3rem,8.5vw,7rem);margin:0}
+.hero h1 .out{display:block;color:transparent;-webkit-text-stroke:2px #fff}
+.hero h1 .ama{color:var(--amarelo)}
+.hero-sub{font-size:clamp(1.05rem,1.9vw,1.25rem);color:#e8e8dd;max-width:32rem;margin:1.3rem 0 0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:.9rem;margin-top:2rem}
+.hero-facts{display:flex;flex-wrap:wrap;gap:.6rem;padding:0;margin:2.2rem 0 0;list-style:none}
+.hero-facts li{border:1px solid rgba(255,255,255,.4);background:rgba(10,10,10,.55);padding:.5rem .9rem;font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em}
+.hero-facts b{color:var(--amarelo)}
+/* Camadas HTML com parallax 3D (funcionam mesmo sem WebGL) */
+.float-card{position:absolute;right:4%;top:16%;width:min(340px,34vw);z-index:1;margin:0;transform-style:preserve-3d;will-change:transform}
+.float-card .tilt-inner{transform-style:preserve-3d;border:4px solid var(--amarelo);box-shadow:0 30px 60px rgba(0,0,0,.5);background:#111}
+.float-card img{width:100%;height:240px;object-fit:cover}
+.float-card figcaption{padding:.8rem 1rem;font-weight:800;text-transform:uppercase;font-size:.82rem;letter-spacing:.05em;background:var(--preto);color:#fff;transform:translateZ(28px)}
+.float-card figcaption span{color:var(--amarelo)}
+.float-chip{position:absolute;right:22%;bottom:21%;z-index:1;background:var(--amarelo);color:var(--preto);font-family:"Archivo Black",sans-serif;text-transform:uppercase;padding:.7rem 1.1rem;font-size:1rem;transform:rotate(-3deg);box-shadow:0 18px 36px rgba(0,0,0,.45);will-change:transform}
+.gl-hint{position:absolute;left:1.25rem;bottom:1rem;z-index:2;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.gl-hint b{color:var(--amarelo)}
+
+/* Tilt 3D genérico (cards/galeria) */
+.tilt{transform-style:preserve-3d;will-change:transform}
+.tilt img{pointer-events:none}
+
+/* Sections */
+section{padding:5.5rem 0}
+.sec-head{margin-bottom:2.4rem;max-width:44rem}
+.sec-head h2{font-family:"Archivo Black",sans-serif;text-transform:uppercase;font-size:clamp(2rem,4.6vw,3.5rem);line-height:1;margin:0 0 .7rem}
+.sec-head h2 span{color:var(--amarelo-escuro)}
+.sec-head p{margin:0;color:#3d4438;color:#454b42;max-width:38rem}
+
+/* Planos */
+.plano-toggle{display:inline-flex;border:2px solid var(--preto);margin-bottom:2rem;background:#fff}
+.plano-toggle button{min-height:48px;padding:.7rem 1.4rem;border:0;background:transparent;font-family:inherit;font-weight:800;text-transform:uppercase;font-size:.88rem;cursor:pointer;color:var(--preto)}
+.plano-toggle button[aria-pressed="true"]{background:var(--preto);color:var(--amarelo)}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem}
+.plan{background:#fff;border:2px solid var(--preto);padding:1.8rem;display:flex;flex-direction:column}
+.plan.destaque{background:var(--preto);color:#fff;box-shadow:12px 12px 0 var(--amarelo)}
+.plan h3{font-family:"Archivo Black",sans-serif;text-transform:uppercase;margin:0;font-size:1.4rem}
+.plan .price{font-family:"Archivo Black",sans-serif;font-size:2.6rem;margin:.7rem 0 .1rem;line-height:1}
+.plan .price small{font-size:.95rem;font-family:"Archivo",sans-serif;font-weight:600}
+.plan ul{margin:1.1rem 0 1.6rem;padding-left:1.2rem;color:inherit}
+.plan li{margin:.45rem 0}
+.plan .btn{margin-top:auto}
+.plan .per{font-size:.85rem;font-weight:600;opacity:.75}
+
+/* Aulas */
+.aulas{background:var(--preto);color:#fff}
+.aulas .sec-head p{color:#b9b9ab}
+.day-tabs{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1.6rem}
+.day-btn{min-height:48px;padding:.65rem 1.3rem;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:800;text-transform:uppercase;font-size:.88rem;cursor:pointer;font-family:inherit}
+.day-btn[aria-pressed="true"]{background:var(--amarelo);border-color:var(--amarelo);color:var(--preto)}
+.class-list{list-style:none;margin:0;padding:0;border-top:2px solid rgba(255,255,255,.2)}
+.class-item{display:grid;grid-template-columns:110px 1fr auto auto;gap:1.3rem;align-items:center;padding:1.15rem .4rem;border-bottom:2px solid rgba(255,255,255,.2)}
+.class-item:hover{background:rgba(255,255,255,.05)}
+.class-time{font-family:"Archivo Black",sans-serif;font-size:1.25rem;color:var(--amarelo)}
+.class-item h3{margin:0;font-size:1.08rem}
+.class-item p{margin:.15rem 0 0;color:#b9b9ab}
+.class-tag{font-weight:800;text-transform:uppercase;font-size:.75rem;letter-spacing:.06em;border:1px solid rgba(255,255,255,.4);padding:.4rem .75rem;white-space:nowrap}
+.class-link{display:inline-flex;align-items:center;min-height:44px;padding:.55rem 1rem;background:#fff;color:var(--preto);text-decoration:none;font-weight:800;text-transform:uppercase;font-size:.82rem;white-space:nowrap}
+.class-link:hover{background:var(--amarelo)}
+
+/* Galeria tilt */
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:1.1rem;perspective:1200px}
+.shot{position:relative;margin:0;overflow:hidden;background:var(--cinza);min-height:320px;box-shadow:0 18px 36px rgba(0,0,0,.18)}
+.shot img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.shot figcaption{position:absolute;inset:auto 0 0 0;padding:2.2rem 1rem 1rem;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent);color:#fff;font-weight:700;transform:translateZ(24px)}
+.shot figcaption span{display:block;font-family:"Archivo Black",sans-serif;text-transform:uppercase;color:var(--amarelo)}
+.shot:first-child{grid-column:span 2}
+
+/* IMC + formulário */
+.imc-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
+.calc{background:#fff;border:2px solid var(--preto);padding:1.8rem;box-shadow:10px 10px 0 var(--amarelo)}
+.calc h3,.trial h3{font-family:"Archivo Black",sans-serif;text-transform:uppercase;margin:0 0 .5rem;font-size:1.5rem}
+.calc p,.trial p{color:#454b42;margin:0 0 1.2rem}
+.field{margin-bottom:1.1rem}
+.field label{display:block;font-weight:800;margin-bottom:.4rem}
+.field input,.field select{width:100%;min-height:50px;border:2px solid var(--linha);padding:.6rem .8rem;font:inherit;font-weight:600;background:#fff;color:var(--preto)}
+.field input:focus,.field select:focus{border-color:var(--preto);outline:none}
+.field-error{color:#b3261e;font-weight:700;min-height:1.3em;margin:.3rem 0 0}
+.imc-result{background:var(--preto);color:#fff;padding:1.1rem 1.3rem;margin-top:1rem}
+.imc-result .big{font-family:"Archivo Black",sans-serif;font-size:2rem;color:var(--amarelo)}
+.imc-result p{color:#d8d8cc;margin:.3rem 0 0}
+.trial{background:var(--amarelo);border:2px solid var(--preto);padding:1.8rem}
+.form-ok{background:var(--preto);color:#fff;font-weight:700;padding:1rem;margin-top:1rem}
+
+footer{background:var(--preto);color:#a9a9a0;padding:3rem 0 2rem}
+.foot{display:flex;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.foot p{max-width:44rem;font-size:.9rem;margin:0}
+.foot nav{display:flex;gap:1.4rem;flex-wrap:wrap}
+.foot a{color:#fff;text-decoration:none;font-weight:700}
+.foot a:hover{text-decoration:underline;text-underline-offset:4px}
+.legal{border-top:1px solid rgba(255,255,255,.18);margin-top:2rem;padding-top:1.2rem;font-size:.82rem}
+
+@media (max-width:1000px){.float-card{display:none}.float-chip{right:6%;bottom:12%}}
+@media (max-width:900px){
+  .plans{grid-template-columns:1fr}
+  .gallery{grid-template-columns:1fr 1fr}
+  .imc-grid{grid-template-columns:1fr}
+  .class-item{grid-template-columns:90px 1fr auto}
+  .class-tag{display:none}
+}
+@media (max-width:640px){
+  .nav-links a:not(.nav-cta){display:none}
+  .gallery{grid-template-columns:1fr}
+  .shot:first-child{grid-column:auto}
+  .class-item{grid-template-columns:80px 1fr}
+  .class-link{grid-column:2}
+  section{padding:3.5rem 0}
+  .gl-hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+
+<header>
+  <div class="shell nav">
+    <a class="logo" href="#topo" aria-label="PULSA Academia, início">PULSA<em>.</em></a>
+    <nav class="nav-links" aria-label="Navegação principal">
+      <a href="#planos">Planos</a>
+      <a href="#aulas">Aulas</a>
+      <a href="#espaco">O espaço</a>
+      <a href="#imc">IMC</a>
+      <a class="nav-cta" href="#matricula">Matricular</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+  <!-- HERO 3D -->
+  <div class="hero" id="topo">
+    <div class="hero-poster" aria-hidden="true">
+      <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1800&h=1050&auto=format&fit=crop" alt="">
+    </div>
+    <div class="gl" id="gl" aria-hidden="true"></div>
+    <div class="hero-shade" aria-hidden="true"></div>
+
+    <figure class="float-card" data-depth="22" aria-hidden="true">
+      <div class="tilt-inner tilt">
+        <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=900&auto=format&fit=crop" alt="">
+        <figcaption>Treino de força <span>· hoje</span></figcaption>
+      </div>
+    </figure>
+    <span class="float-chip" data-depth="38" aria-hidden="true">Sem taxa escondida</span>
+
+    <div class="shell hero-inner">
+      <div class="hero-copy">
+        <h1 class="display">Treine <span class="out">sem desculpa</span> <span class="ama">todo dia</span></h1>
+        <p class="hero-sub">A PULSA é uma academia fictícia no estilo das grandes redes acessíveis: equipamento completo, aulas o dia todo e mensalidade que cabe no bolso — a partir de R$ 89,90.</p>
+        <div class="hero-actions">
+          <a class="btn btn-amarelo" href="#matricula">Começar agora</a>
+          <a class="btn btn-preto" href="#planos" style="border-color:#fff;background:transparent;color:#fff">Ver planos</a>
+        </div>
+        <ul class="hero-facts">
+          <li><b>5h–23h</b> todos os dias</li>
+          <li><b>+120</b> aulas/mês*</li>
+          <li>Abertura em <b>8 capitais</b>*</li>
+        </ul>
+        <p style="font-size:.82rem;color:rgba(255,255,255,.7);margin:.7rem 0 0">*Valores fictícios deste modelo. Mova o mouse sobre o hero: a cena 3D reage.</p>
+      </div>
+    </div>
+    <p class="gl-hint"><b>Cena 3D</b> · WebGL/Three.js — mova o mouse e role a página</p>
+  </div>
+
+  <!-- PLANOS -->
+  <section id="planos">
+    <div class="shell">
+      <div class="sec-head">
+        <h2>Planos <span>sem letra miúda</span></h2>
+        <p>Alterne entre mensal e anual para ver o preço mudar. Preços fictícios de modelo — em um site real, viriam do sistema de vendas.</p>
+      </div>
+      <div class="plano-toggle" role="group" aria-label="Período do plano">
+        <button type="button" data-period="mensal" aria-pressed="true">Mensal</button>
+        <button type="button" data-period="anual" aria-pressed="false">Anual −20%</button>
+      </div>
+      <div class="plans">
+        <article class="plan">
+          <h3>Start</h3>
+          <p class="price">R$ <span data-price data-mensal="89.90" data-anual="71.90">89,90</span><small>/mês</small></p>
+          <p class="per" data-per>na mensalidade</p>
+          <ul><li>Musculação completa</li><li>1 unidade</li><li>App de treinos</li></ul>
+          <a class="btn btn-preto" href="#matricula">Quero o Start</a>
+        </article>
+        <article class="plan destaque">
+          <h3>Pro</h3>
+          <p class="price">R$ <span data-price data-mensal="119.90" data-anual="95.90">119,90</span><small>/mês</small></p>
+          <p class="per" data-per>na mensalidade</p>
+          <ul><li>Todas as unidades</li><li>Aulas coletivas liberadas</li><li>Área de cardio premium</li><li>Leve 1 convidado/mês</li></ul>
+          <a class="btn btn-amarelo" href="#matricula">Quero o Pro</a>
+        </article>
+        <article class="plan">
+          <h3>Elite</h3>
+          <p class="price">R$ <span data-price data-mensal="169.90" data-anual="135.90">169,90</span><small>/mês</small></p>
+          <p class="per" data-per>na mensalidade</p>
+          <ul><li>Tudo do Pro</li><li>Personal 1×/mês</li><li>Armário privativo</li><li>Avaliação física trimestral</li></ul>
+          <a class="btn btn-preto" href="#matricula">Quero o Elite</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- AULAS -->
+  <section class="aulas" id="aulas">
+    <div class="shell">
+      <div class="sec-head">
+        <h2>Grade de <span>aulas</span></h2>
+        <p>Escolha o dia para filtrar a grade. Horários e aulas são fictícios, para demonstrar o componente de agenda.</p>
+      </div>
+      <div class="day-tabs" role="group" aria-label="Filtrar aulas por dia">
+        <button type="button" class="day-btn" data-day="todos" aria-pressed="true">Todos</button>
+        <button type="button" class="day-btn" data-day="seg" aria-pressed="false">Segunda</button>
+        <button type="button" class="day-btn" data-day="qua" aria-pressed="false">Quarta</button>
+        <button type="button" class="day-btn" data-day="sex" aria-pressed="false">Sexta</button>
+        <button type="button" class="day-btn" data-day="sab" aria-pressed="false">Sábado</button>
+      </div>
+      <ol class="class-list" id="classList">
+        <li class="class-item" data-days="seg qua sex"><span class="class-time">07h00</span><div><h3>Funcional HIIT</h3><p>45 min · circuito metabólico para todos os níveis</p></div><span class="class-tag">Intenso</span><a class="class-link" href="#matricula">Reservar</a></li>
+        <li class="class-item" data-days="seg qua"><span class="class-time">12h15</span><div><h3>Almoço Express</h3><p>30 min · treino rápido para quem tem pouco tempo</p></div><span class="class-tag">30 min</span><a class="class-link" href="#matricula">Reservar</a></li>
+        <li class="class-item" data-days="seg sex sab"><span class="class-time">18h30</span><div><h3>Power Bike</h3><p>50 min · ciclismo indoor com música e ritmo</p></div><span class="class-tag">Cardio</span><a class="class-link" href="#matricula">Reservar</a></li>
+        <li class="class-item" data-days="qua sex"><span class="class-time">19h30</span><div><h3>Força & Técnica</h3><p>60 min · agachamento, terra e supino com correção</p></div><span class="class-tag">Técnica</span><a class="class-link" href="#matricula">Reservar</a></li>
+        <li class="class-item" data-days="sab"><span class="class-time">09h00</span><div><h3>Mobilidade & Respiração</h3><p>40 min · soltar o corpo para começar o fim de semana</p></div><span class="class-tag">Leve</span><a class="class-link" href="#matricula">Reservar</a></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- GALERIA 3D TILT -->
+  <section id="espaco">
+    <div class="shell">
+      <div class="sec-head">
+        <h2>Passe o cursor <span>e incline</span></h2>
+        <p>Cada foto inclina em 3D seguindo o mouse (parallax de profundidade). Fotos de biblioteca (Unsplash) como stand-in do espaço.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot tilt" style="margin:0">
+          <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1400&auto=format&fit=crop" alt="Área de musculação com equipamentos alinhados" loading="lazy">
+          <figcaption><span>Musculação</span> Área completa de pesos livres e máquinas.</figcaption>
+        </figure>
+        <figure class="shot tilt" style="margin:0">
+          <img src="https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=1000&auto=format&fit=crop" alt="Aluno executando levantamento com barra" loading="lazy">
+          <figcaption><span>Força</span> Plataforma e racks para treino pesado.</figcaption>
+        </figure>
+        <figure class="shot tilt" style="margin:0">
+          <img src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=1000&auto=format&fit=crop" alt="Aluna fazendo exercício com halteres em casa" loading="lazy">
+          <figcaption><span>Em casa</span> Treinos guiados pelo app, em qualquer lugar.</figcaption>
+        </figure>
+        <figure class="shot tilt" style="margin:0">
+          <img src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1000&auto=format&fit=crop" alt="Aluna treinando com equipamento funcional" loading="lazy">
+          <figcaption><span>Funcional</span> Espaço livre para circuito e mobility.</figcaption>
+        </figure>
+        <figure class="shot tilt" style="margin:0">
+          <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=1000&auto=format&fit=crop" alt="Aluna treinando com halteres na academia" loading="lazy">
+          <figcaption><span>Aulas</span> Turmas pequenas com correção constante.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMC + MATRÍCULA -->
+  <section id="imc" style="padding-top:0">
+    <div class="shell imc-grid">
+      <form class="calc" id="imcForm" novalidate>
+        <h3>Calcule seu IMC</h3>
+        <p>Uma referência rápida — não é diagnóstico. Para um plano completo, faça a avaliação física na unidade.</p>
+        <div class="field">
+          <label for="peso">Peso (kg)</label>
+          <input type="number" id="peso" value="78" min="20" max="400" step="0.1" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="altura">Altura (m) — ex.: 1,78</label>
+          <input type="number" id="altura" value="1.78" min="0.8" max="2.6" step="0.01" inputmode="decimal">
+        </div>
+        <p class="field-error" id="imcError" aria-live="polite"></p>
+        <button type="submit" class="btn btn-preto" style="width:100%">Calcular IMC</button>
+        <div class="imc-result" aria-live="polite">
+          <span class="big" id="imcValue">24,6</span>
+          <p id="imcText">Faixa considerada saudável para adultos (referência modelo).</p>
+        </div>
+      </form>
+
+      <form class="trial" id="matricula" novalidate>
+        <h3>7 dias grátis</h3>
+        <p>Preencha para agendar sua semana experimental. Demonstração: nenhum dado sai do navegador.</p>
+        <div class="field">
+          <label for="trialNome">Nome</label>
+          <input type="text" id="trialNome" placeholder="Seu nome" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="trialEmail">E-mail</label>
+          <input type="email" id="trialEmail" placeholder="voce@exemplo.com.br" autocomplete="email" aria-describedby="trialError">
+        </div>
+        <div class="field">
+          <label for="trialUnidade">Unidade</label>
+          <select id="trialUnidade">
+            <option>Av. Paulista — São Paulo, SP</option>
+            <option>Centro — Belo Horizonte, MG</option>
+            <option>Barra — Rio de Janeiro, RJ</option>
+            <option>Centro — Curitiba, PR</option>
+          </select>
+        </div>
+        <p class="field-error" id="trialError" aria-live="polite"></p>
+        <button type="submit" class="btn btn-preto" style="width:100%">Agendar semana grátis</button>
+        <p class="form-ok" id="trialOk" hidden aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="shell">
+    <div class="foot">
+      <p><strong style="color:#fff">PULSA</strong> é uma academia fictícia criada para este modelo 3D, inspirado na linguagem de grandes redes fitness acessíveis. Não é afiliada à Smart Fit nem a nenhuma marca real. Fotos: Unsplash (stand-ins). Planos, unidades e aulas: exemplos fictícios.</p>
+      <nav aria-label="Links do rodapé">
+        <a href="#planos">Planos</a>
+        <a href="#aulas">Aulas</a>
+        <a href="../index.html">Ver outros projetos 3D</a>
+      </nav>
+    </div>
+    <p class="legal">© <span id="year"></span> Modelo conceitual PULSA. Cena 3D: Three.js/WebGL com poster estático de fallback; movimento desligado com `prefers-reduced-motion`.</p>
+  </div>
+</footer>
+
+<!-- Parallax 3D das camadas HTML + tilt dos cards -->
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  document.getElementById('year').textContent = new Date().getFullYear();
+  if(reduced || !finePointer) return;
+
+  var hero = document.querySelector('.hero');
+  var layers = hero.querySelectorAll('[data-depth]');
+  var tx=0, ty=0, cx=0, cy=0, raf=null;
+  function loop(){
+    cx += (tx-cx)*0.08; cy += (ty-cy)*0.08;
+    layers.forEach(function(el){
+      var d = parseFloat(el.dataset.depth)||10;
+      el.style.transform = 'translate3d('+(cx*d)+'px,'+(cy*d)+'px,0) rotateY('+(cx*6)+'deg) rotateX('+(-cy*6)+'deg)';
+    });
+    if(Math.abs(tx-cx)>0.001 || Math.abs(ty-cy)>0.001){ raf=requestAnimationFrame(loop); }
+    else { raf=null; }
+  }
+  hero.addEventListener('pointermove', function(e){
+    var r = hero.getBoundingClientRect();
+    tx = ((e.clientX-r.left)/r.width - .5)*2;
+    ty = ((e.clientY-r.top)/r.height - .5)*2;
+    if(!raf) raf=requestAnimationFrame(loop);
+  });
+  hero.addEventListener('pointerleave', function(){ tx=0; ty=0; if(!raf) raf=requestAnimationFrame(loop); });
+
+  // Tilt 3D nos cards da galeria
+  document.querySelectorAll('.tilt').forEach(function(card){
+    if(card.closest('.hero')) return;
+    card.addEventListener('pointermove', function(e){
+      var r=card.getBoundingClientRect();
+      var px=((e.clientX-r.left)/r.width-.5)*2, py=((e.clientY-r.top)/r.height-.5)*2;
+      card.style.transform='perspective(900px) rotateY('+(px*9)+'deg) rotateX('+(-py*9)+'deg) translateZ(0)';
+    });
+    card.addEventListener('pointerleave', function(){ card.style.transform=''; });
+  });
+})();
+</script>
+
+<!-- Cena WebGL / Three.js: foto em plano ao fundo + objetos 3D reagindo ao mouse e à rolagem -->
+<script type="module">
+import * as THREE from 'three';
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced) return;
+  var container = document.getElementById('gl');
+  var hero = document.querySelector('.hero');
+  if(!container || !hero) return;
+  var renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  }catch(e){ return; } // sem WebGL: fica o poster estático
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  container.appendChild(renderer.domElement);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, container.clientWidth/container.clientHeight, .1, 100);
+  camera.position.set(0,0,10);
+
+  scene.add(new THREE.AmbientLight(0xffffff, .85));
+  var key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4,6,6); scene.add(key);
+  var fill = new THREE.PointLight(0xffd400, 18, 30); fill.position.set(-5,-2,4); scene.add(fill);
+
+  var loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  var backPlane = null;
+  loader.load('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1800&h=1050&auto=format&fit=crop', function(tex){
+    tex.colorSpace = THREE.SRGBColorSpace;
+    backPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(17, 9.92),
+      new THREE.MeshBasicMaterial({map:tex, color:0x8f8f8f, toneMapped:false})
+    );
+    backPlane.position.set(0,0,-7);
+    scene.add(backPlane);
+    fitBack();
+  });
+  function fitBack(){
+    if(!backPlane) return;
+    var a = container.clientWidth/container.clientHeight;
+    var tan = Math.tan(THREE.MathUtils.degToRad(21));
+    var needW = 2*tan*17*a*1.25;
+    var needH = 2*tan*17*1.25;
+    var s = Math.max(needW/17, needH/9.92);
+    backPlane.scale.set(s,s,1);
+  }
+
+  // Objetos 3D flutuantes (identidade PULSA: amarelo + grafite)
+  var floaters = [];
+  var torus = new THREE.Mesh(
+    new THREE.TorusGeometry(.72,.26,20,48),
+    new THREE.MeshStandardMaterial({color:0xffd400, metalness:.25, roughness:.35})
+  );
+  torus.position.set(5.4,-2.2,-1.5); torus.userData={baseY:-2.2, speed:.5, phase:0};
+  scene.add(torus); floaters.push(torus);
+
+  var ico = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(.62,0),
+    new THREE.MeshStandardMaterial({color:0xffd400, metalness:.35, roughness:.35, flatShading:true})
+  );
+  ico.position.set(5.2,-0.5,-2); ico.userData={baseY:-0.5, speed:.7, phase:2};
+  scene.add(ico); floaters.push(ico);
+
+  var ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(.45,.1,16,40),
+    new THREE.MeshStandardMaterial({color:0xffffff, metalness:.1, roughness:.4})
+  );
+  ring2.position.set(0.8,2.7,-2.5); ring2.userData={baseY:2.7, speed:.9, phase:4};
+  scene.add(ring2); floaters.push(ring2);
+
+  var mx=0,my=0,smx=0,smy=0, scrollP=0;
+  hero.addEventListener('pointermove', function(e){
+    var r=hero.getBoundingClientRect();
+    mx=((e.clientX-r.left)/r.width-.5)*2;
+    my=((e.clientY-r.top)/r.height-.5)*2;
+  });
+  window.addEventListener('scroll', function(){
+    var r=hero.getBoundingClientRect();
+    scrollP = Math.min(1, Math.max(0, -r.top / Math.max(1,r.height)));
+  }, {passive:true});
+
+  var running=true, visible=true, raf=null, clock=new THREE.Clock();
+  new IntersectionObserver(function(en){ visible=en[0].isIntersecting; if(visible&&running&&!raf) loop(); }).observe(hero);
+
+  function loop(){
+    if(!running) return;
+    raf=requestAnimationFrame(loop);
+    if(!visible) return;
+    var t=clock.getElapsedTime();
+    smx+=(mx-smx)*.045; smy+=(my-smy)*.045;
+    camera.position.x = smx*1.1;
+    camera.position.y = -smy*.7 + scrollP*1.4;
+    camera.position.z = 10 - scrollP*2.2;
+    camera.lookAt(0,0,-2);
+    floaters.forEach(function(m){
+      m.rotation.x += .004*m.userData.speed*3;
+      m.rotation.y += .006*m.userData.speed*3;
+      m.position.y = m.userData.baseY + Math.sin(t*m.userData.speed + m.userData.phase)*.22;
+      m.position.x += Math.sin(t*.4 + m.userData.phase)*.0008;
+    });
+    renderer.render(scene,camera);
+  }
+  renderer.render(scene,camera);
+  container.classList.add('gl-ready');
+  loop();
+
+  function onResize(){
+    var w=container.clientWidth, h=container.clientHeight;
+    if(!w||!h) return;
+    camera.aspect=w/h; camera.updateProjectionMatrix();
+    renderer.setSize(w,h); fitBack();
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('pagehide', function(){
+    running=false; cancelAnimationFrame(raf);
+    scene.traverse(function(o){
+      if(o.geometry) o.geometry.dispose();
+      if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(function(mt){ if(mt.map) mt.map.dispose(); mt.dispose(); }); }
+    });
+    renderer.dispose();
+  }, {once:true});
+})();
+</script>
+
+<script>
+// Planos mensal/anual
+(function(){
+  var btns=document.querySelectorAll('.plano-toggle button');
+  var fmt=function(v){return v.toFixed(2).replace('.',',');};
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btns.forEach(function(b){b.setAttribute('aria-pressed','false');});
+      btn.setAttribute('aria-pressed','true');
+      var anual = btn.dataset.period==='anual';
+      document.querySelectorAll('[data-price]').forEach(function(el){
+        el.textContent = fmt(parseFloat(anual?el.dataset.anual:el.dataset.mensal));
+      });
+      document.querySelectorAll('[data-per]').forEach(function(el){
+        el.textContent = anual ? 'no plano anual (fictício)' : 'na mensalidade';
+      });
+    });
+  });
+})();
+
+// Filtro de aulas por dia
+document.querySelectorAll('.day-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.day-btn').forEach(function(b){b.setAttribute('aria-pressed','false');});
+    btn.setAttribute('aria-pressed','true');
+    var day=btn.dataset.day;
+    document.querySelectorAll('.class-item').forEach(function(item){
+      var show = day==='todos' || item.dataset.days.split(' ').indexOf(day)>-1;
+      item.style.display = show ? '' : 'none';
+    });
+  });
+});
+
+// Calculadora de IMC
+function faixa(imc){
+  if(imc<18.5) return 'Abaixo do peso (referência). Considere uma avaliação profissional.';
+  if(imc<25) return 'Faixa considerada saudável para adultos (referência modelo).';
+  if(imc<30) return 'Acima do peso (referência). Um plano de treino pode ajudar.';
+  return 'Obesidade (referência). Procure orientação de saúde e de um profissional de educação física.';
+}
+document.getElementById('imcForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var peso=parseFloat(document.getElementById('peso').value);
+  var altura=parseFloat(document.getElementById('altura').value);
+  var err=document.getElementById('imcError');
+  if(!peso||!altura||peso<=0||altura<=0){
+    err.textContent='Informe peso e altura válidos (altura em metros, ex.: 1,78).';
+    return;
+  }
+  err.textContent='';
+  var imc=peso/(altura*altura);
+  document.getElementById('imcValue').textContent=imc.toFixed(1).replace('.',',');
+  document.getElementById('imcText').textContent=faixa(imc);
+});
+
+// Matrícula experimental com validação
+document.getElementById('matricula').addEventListener('submit', function(e){
+  e.preventDefault();
+  var nome=document.getElementById('trialNome').value.trim();
+  var emailEl=document.getElementById('trialEmail');
+  var email=emailEl.value.trim();
+  var unidade=document.getElementById('trialUnidade').value;
+  var err=document.getElementById('trialError');
+  var ok=document.getElementById('trialOk');
+  if(nome.length<2){
+    err.textContent='Digite seu nome para agendar a semana grátis.';
+    ok.hidden=true; document.getElementById('trialNome').focus(); return;
+  }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
+    err.textContent='Digite um e-mail válido, por exemplo voce@exemplo.com.br.';
+    ok.hidden=true; emailEl.focus(); return;
+  }
+  err.textContent='';
+  ok.hidden=false;
+  ok.textContent='Semana grátis registrada para '+nome+' em '+unidade+'. Confirmação para '+email+' (demonstração).';
+});
+</script>
+</body>
+</html>
